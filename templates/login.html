@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Login - Absensi App</title>
+    
+    <link rel="manifest" href="/static/manifest.json">
+    <meta name="theme-color" content="#0ea5e9">
+    <meta name="mobile-web-app-capable" content="yes"> <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+    <link href="/static/css/tailwindv4.css" rel="stylesheet">
+    <script src="/static/js/sweetalert2.js"></script>
+    <link rel="icon" type="image/png" href="/static/img/logo.png">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
+    <link rel="stylesheet" href="/static/css/theme.css?v=7">
+    <script>
+        const THEME_META_COLORS = {
+            blue: '#0284c7', pink: '#db2777', red: '#dc2626',
+            emerald: '#059669', purple: '#9333ea', amber: '#d97706',
+            sunset: '#ea580c', ocean: '#0d9488', aurora: '#9333ea', midnight: '#1e293b',
+            ramadan: '#047857', merdeka: '#b91c1c', imlek: '#b91c1c', natal: '#166534'
+        };
+
+        function resolveAutoTheme(theme) {
+            if (theme !== 'auto') return theme || 'blue';
+            const jam = new Date().getHours();
+            if (jam >= 5 && jam < 12) return 'ocean';      // Pagi
+            if (jam >= 12 && jam < 16) return 'blue';      // Siang
+            if (jam >= 16 && jam < 19) return 'sunset';    // Sore
+            return 'midnight';                             // Malam
+        }
+
+        function renderParticles(effect) {
+            const oldLayer = document.getElementById('theme-fx-layer');
+            if (oldLayer) oldLayer.remove();
+            if (!['snow', 'sakura', 'sparkle', 'ramadan', 'merdeka', 'imlek'].includes(effect)) return;
+
+            const spawn = () => {
+                if (document.getElementById('theme-fx-layer')) return;
+                const layer = document.createElement('div');
+                layer.id = 'theme-fx-layer';
+
+                const count = effect === 'sparkle' ? 16 : 18;
+                for (let i = 0; i < count; i++) {
+                    const el = document.createElement('span');
+                    el.className = `fx-particle fx-${effect}`;
+                    el.style.left = (Math.random() * 96) + 'vw';
+
+                    if (effect === 'merdeka') {
+                        // Konfeti Merah-Putih
+                        el.style.backgroundColor = i % 2 === 0 ? '#ef4444' : '#ffffff';
+                        el.style.border = i % 2 === 0 ? 'none' : '1px solid #fecaca';
+                        el.style.animationDuration = (4 + Math.random() * 5) + 's';
+                        el.style.animationDelay = (Math.random() * 4) + 's';
+                    } else {
+                        const icons = {
+                            snow: ['❄'],
+                            sakura: ['🌸'],
+                            sparkle: ['✦'],
+                            ramadan: ['🌙', '✨'],
+                            imlek: ['🏮', '🪙']
+                        };
+                        const list = icons[effect] || ['✦'];
+                        el.textContent = list[i % list.length];
+                        el.style.fontSize = (11 + Math.random() * 11) + 'px';
+
+                        if (effect === 'sparkle') {
+                            el.style.top = (Math.random() * 32) + 'vh';
+                            el.style.animationDuration = (2 + Math.random() * 2.5) + 's';
+                            el.style.animationDelay = (Math.random() * 3) + 's';
+                        } else {
+                            el.style.animationDuration = (5 + Math.random() * 6) + 's';
+                            el.style.animationDelay = (Math.random() * 5) + 's';
+                        }
+                    }
+                    layer.appendChild(el);
+                }
+                document.body.appendChild(layer);
+            };
+
+            if (document.body) spawn();
+            else document.addEventListener('DOMContentLoaded', spawn, { once: true });
+        }
+
+        function applyThemeToDOM(theme, effect, wave) {
+            const resolved = resolveAutoTheme(theme);
+            document.documentElement.setAttribute('data-theme', resolved);
+            const meta = document.querySelector('meta[name="theme-color"]');
+            if (meta && THEME_META_COLORS[resolved]) {
+                meta.setAttribute('content', THEME_META_COLORS[resolved]);
+            }
+
+            if (effect !== undefined) {
+                const e = effect || 'none';
+                document.documentElement.setAttribute('data-effect', e);
+                renderParticles(e);
+            }
+
+            if (wave !== undefined) {
+                document.documentElement.setAttribute('data-wave', wave === '0' ? '0' : '1');
+            }
+        }
+
+        // 1. Terapkan dari cache
+        applyThemeToDOM(
+            localStorage.getItem('app_theme') || 'blue',
+            localStorage.getItem('app_effect') || 'none',
+            localStorage.getItem('app_wave') || '1'
+        );
+
+        // 2. Sinkronkan dengan database server
+        fetch('/admin/get_theme')
+            .then(r => r.json())
+            .then(d => {
+                if (d.status === 'success') {
+                    const t = d.theme || 'blue';
+                    const e = d.effect || 'none';
+                    const w = d.wave ?? '1';
+                    applyThemeToDOM(t, e, w);
+                    localStorage.setItem('app_theme', t);
+                    localStorage.setItem('app_effect', e);
+                    localStorage.setItem('app_wave', w);
+                    if (typeof updateActiveThemeUI === 'function') updateActiveThemeUI(t);
+                    if (typeof updateActiveEffectUI === 'function') updateActiveEffectUI(e);
+                    if (typeof updateWaveToggleUI === 'function') updateWaveToggleUI(w);
+                }
+            }).catch(() => {});
+    </script>
+
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-50 h-screen flex flex-col items-center justify-center p-6 relative overflow-hidden">
+
+    <!-- Overlay Loading Masuk Aplikasi -->
+    <div id="login-loader-overlay">
+        <div class="login-spinner-wrap">
+            <div class="login-spinner-ring"></div>
+            <img src="/static/logo.png" alt="" class="login-spinner-logo" onerror="this.style.display='none'">
+        </div>
+        <p class="text-sm font-bold text-slate-800 tracking-tight">Memverifikasi Akun...</p>
+        <p class="text-xs text-slate-400 mt-1">Menyiapkan ruang kerja Anda</p>
+    </div>
+
+
+    <!-- Header Gradasi + Animasi Wave -->
+    <div class="header-wave-box absolute top-0 left-0 w-full h-80 bg-gradient-to-br from-sky-400 to-blue-600 z-0 overflow-hidden pointer-events-none">
+        <div class="absolute top-10 left-10 w-32 h-32 bg-white opacity-10 rounded-full blur-2xl"></div>
+        <div class="absolute top-20 right-10 w-24 h-24 bg-blue-300 opacity-20 rounded-full blur-2xl"></div>
+
+        <div class="theme-wave-wrap">
+            <svg class="theme-wave-svg" viewBox="0 24 150 28" preserveAspectRatio="none" shape-rendering="auto">
+                <defs>
+                    <path id="gentle-wave" d="M-160 44c30 0 58-18 88-18s 58 18 88 18 58-18 88-18 58 18 88 18 v44h-352z" />
+                </defs>
+                <g class="wave-parallax">
+                    <use xlink:href="#gentle-wave" x="48" y="0" />
+                    <use xlink:href="#gentle-wave" x="48" y="3" />
+                    <use xlink:href="#gentle-wave" x="48" y="6" />
+                </g>
+            </svg>
+        </div>
+    </div>
+    
+
+    <div class="bg-white w-full max-w-sm rounded-3xl shadow-xl p-8 relative z-10">
+        
+        <div class="text-center mb-8">
+            <img src="/static/logo.png" alt="Logo" class="h-20 mx-auto mb-4 object-contain" onerror="this.style.display='none'; document.getElementById('fallback-logo').style.display='flex'">
+            
+            <div id="fallback-logo" class="hidden h-16 w-16 bg-blue-600 rounded-2xl items-center justify-center text-white text-3xl font-bold mx-auto mb-4 shadow-lg shadow-blue-500/30">V</div>
+            
+            <h1 class="text-2xl font-bold text-slate-900">Selamat Datang</h1>
+            <p class="text-sm text-slate-400 mt-1">Silakan login untuk absensi</p>
+        </div>
+
+        {% if error %}
+        <div class="bg-red-50 text-red-600 text-xs font-bold p-3 rounded-xl mb-4 text-center border border-red-100">
+             {{ error }}
+        </div>
+        {% endif %}
+
+        <form id="loginForm" action="/auth/login" method="POST" onsubmit="showLoginLoader(event)" class="space-y-5">
+            <div>
+                <label class="text-[10px] font-bold uppercase text-slate-400 tracking-wider mb-1 block">Username</label>
+                <input type="text" name="username" required class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-sm rounded-xl p-3.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all placeholder-slate-300" placeholder="Username Anda">
+            </div>
+            
+            <div>
+                <label class="text-[10px] font-bold uppercase text-slate-400 tracking-wider mb-1 block">Password</label>
+                <div class="relative">
+                    <input type="password" name="password" id="passwordInput" required class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-sm rounded-xl p-3.5 pr-12 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all placeholder-slate-300" placeholder="••••••••">
+                    
+                    <button type="button" onclick="togglePassword()" class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 focus:outline-none p-1">
+                        <svg id="iconShow" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                        </svg>
+                        <svg id="iconHide" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex justify-between items-center">
+                <label class="flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" checked class="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500">
+                    <span class="text-xs text-slate-500 font-medium">Ingat Saya</span>
+                </label>
+                <a href="#" onclick="Swal.fire('Lupa Password?', 'Hubungi Admin HRD untuk reset password.', 'info')" class="text-xs text-blue-600 font-bold hover:underline">Lupa Sandi?</a>
+            </div>
+
+            <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-4 rounded-xl shadow-lg shadow-slate-900/20 active:scale-[0.98] transition-all">
+                Masuk Aplikasi
+            </button>
+        </form>
+
+        <div id="installContainer" class="hidden mt-6 pt-6 border-t border-slate-100 text-center">
+            <p class="text-xs text-slate-400 mb-3">Pasang aplikasi agar lebih mudah</p>
+            <button id="btnInstall" class="w-full bg-sky-50 text-sky-600 font-bold py-3 rounded-xl text-sm flex items-center justify-center gap-2 hover:bg-sky-100 transition-colors">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                Install Aplikasi
+            </button>
+        </div>
+
+        <div class="mt-8 text-center">
+            <p class="text-[10px] text-slate-300">PT KIANOS MULTI SOLUSTION &copy; 2026</p>
+        </div>
+    </div>
+
+    <script>
+        // === LOGIC SHOW/HIDE PASSWORD ===
+        function togglePassword() {
+            const passwordInput = document.getElementById('passwordInput');
+            const iconShow = document.getElementById('iconShow');
+            const iconHide = document.getElementById('iconHide');
+
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                iconShow.classList.add('hidden');
+                iconHide.classList.remove('hidden');
+            } else {
+                passwordInput.type = 'password';
+                iconShow.classList.remove('hidden');
+                iconHide.classList.add('hidden');
+            }
+        }
+
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/sw.js', { scope: '/' }) 
+                .then(reg => console.log("✅ SW Registered! Scope:", reg.scope))
+                .catch(err => console.log("❌ SW Error:", err));
+        }
+
+        let deferredPrompt;
+        const installContainer = document.getElementById('installContainer');
+        const btnInstall = document.getElementById('btnInstall');
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            installContainer.classList.remove('hidden');
+        });
+
+        btnInstall.addEventListener('click', async () => {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                deferredPrompt = null;
+                installContainer.classList.add('hidden');
+            }
+        });
+    
+        function showLoginLoader(e) {
+            const btn = e.target.querySelector('button[type="submit"]');
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = 'Memproses...';
+            }
+            document.getElementById('login-loader-overlay')?.classList.add('active');
+        }
+        window.addEventListener('pageshow', () => {
+            document.getElementById('login-loader-overlay')?.classList.remove('active');
+            const btn = document.querySelector('#loginForm button[type="submit"]');
+            if (btn) { btn.disabled = false; btn.innerHTML = 'Masuk Aplikasi'; }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,188 @@
+/* static/css/admin.css */
+
+:root {
+    /* --- COLOR PALETTE (Light Blue Theme) --- */
+    --primary: #2563eb;       /* Blue 600 */
+    --primary-dark: #1d4ed8;  /* Blue 700 */
+    --primary-light: #eff6ff; /* Blue 50 */
+    --accent: #0ea5e9;        /* Sky 500 */
+    --text-main: #1e293b;     /* Slate 800 */
+    --text-muted: #64748b;    /* Slate 500 */
+    --bg-app: #f8fafc;        /* Slate 50 */
+    --white: #ffffff;
+    
+    
+    /* --- SHADOWS --- */
+    --shadow-card: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+    --shadow-float: 0 10px 15px -3px rgba(37, 99, 235, 0.1), 0 4px 6px -2px rgba(37, 99, 235, 0.05);
+    
+    /* --- RADIUS --- */
+    --radius-xl: 1.5rem;   /* 24px */
+    --radius-lg: 1rem;     /* 16px */
+    --radius-md: 0.75rem;  /* 12px */
+}
+
+/* --- BASE STYLES --- */
+body {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    background-color: var(--bg-app);
+    color: var(--text-main);
+}
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* --- ANIMATIONS --- */
+.fade-in { animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+/* --- COMPONENT: HEADER --- */
+.app-header {
+    background: linear-gradient(135deg, var(--accent) 0%, var(--primary) 100%);
+    border-bottom-left-radius: 2.5rem;
+    border-bottom-right-radius: 2.5rem;
+    box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.25);
+    
+    /* --- PERBAIKAN PENTING DI SINI --- */
+    position: absolute;  /* SEBELUMNYA: relative */
+    top: 0;              /* Tambahkan ini biar aman */
+    left: 0;             /* Tambahkan ini biar aman */
+    
+    overflow: hidden;
+    height: 320px;
+    width: 100%;
+    z-index: 0;          /* Pastikan dia di lapisan paling bawah */
+}
+
+.header-blur-1 {
+    position: absolute; top: 0; left: 0; width: 120px; height: 120px;
+    background: rgba(255, 255, 255, 0.1); border-radius: 50%;
+    filter: blur(40px); transform: translate(-30%, -30%);
+}
+.header-blur-2 {
+    position: absolute; bottom: 0; right: 0; width: 150px; height: 150px;
+    background: rgba(147, 197, 253, 0.2); border-radius: 50%;
+    filter: blur(50px); transform: translate(30%, 30%);
+}
+
+.profile-btn {
+    height: 40px; width: 40px; border-radius: 50%;
+    background: rgba(255, 255, 255, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    color: white; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    backdrop-filter: blur(8px);
+    transition: all 0.2s;
+}
+.profile-btn:active { transform: scale(0.95); background: rgba(255, 255, 255, 0.3); }
+
+/* --- COMPONENT: STAT CARDS (HOME) --- */
+.stat-card {
+    background: var(--white);
+    padding: 1.25rem;
+    border-radius: var(--radius-lg);
+    border: 1px solid #f1f5f9;
+    box-shadow: var(--shadow-card);
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    cursor: pointer; transition: all 0.2s;
+}
+.stat-card:active { transform: scale(0.96); }
+
+.stat-icon {
+    height: 40px; width: 40px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 0.5rem;
+}
+.stat-val { font-size: 1.5rem; font-weight: 800; color: var(--text-main); line-height: 1; }
+.stat-label { font-size: 0.65rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 4px; }
+
+/* Variant Warna Icon */
+.icon-blue { background: #eff6ff; color: #2563eb; }
+.stat-card:hover { border-color: #bfdbfe; }
+
+.icon-emerald { background: #ecfdf5; color: #10b981; }
+.stat-card-emerald:hover { border-color: #a7f3d0; }
+
+.icon-orange { background: #fff7ed; color: #f97316; }
+.stat-card-orange:hover { border-color: #fed7aa; }
+
+.card-gradient {
+    background: linear-gradient(135deg, var(--accent) 0%, var(--primary) 100%);
+    box-shadow: var(--shadow-float); border: none;
+}
+.card-gradient .stat-label { color: rgba(255,255,255,0.9); }
+.card-gradient .stat-icon { background: rgba(255,255,255,0.2); color: white; }
+
+/* --- COMPONENT: STAFF LIST --- */
+.staff-card {
+    background: var(--white);
+    padding: 1rem;
+    border-radius: var(--radius-lg);
+    border: 1px solid #f1f5f9;
+    box-shadow: var(--shadow-card);
+    display: flex; align-items: center; gap: 1rem;
+    cursor: pointer; transition: all 0.2s;
+}
+.staff-card:active { transform: scale(0.98); background-color: #f8fafc; }
+
+.avatar-circle {
+    height: 48px; width: 48px; border-radius: 50%;
+    background: var(--bg-app); border: 1px solid #e2e8f0;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden; flex-shrink: 0;
+    font-weight: 700; font-size: 0.875rem; color: var(--text-muted);
+}
+.staff-name { font-size: 0.875rem; font-weight: 700; color: var(--text-main); }
+.staff-role { font-size: 0.75rem; color: var(--text-muted); }
+.badge-dept { 
+    font-size: 0.65rem; font-weight: 600; 
+    padding: 2px 8px; border-radius: 6px; 
+    background: #f1f5f9; color: #64748b; 
+}
+
+/* --- COMPONENT: BOTTOM NAV --- */
+.bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    width: 100%; max-width: 28rem; margin: 0 auto; /* max-w-md */
+    background: var(--white);
+    border-top: 1px solid #e2e8f0;
+    height: 80px;
+    box-shadow: 0 -5px 20px rgba(0,0,0,0.03);
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 0 1.5rem 0.5rem 1.5rem;
+    z-index: 60;
+}
+
+.nav-btn {
+    width: 3.5rem;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    background: none; border: none; cursor: pointer;
+}
+.nav-icon-box {
+    height: 32px; width: 56px; border-radius: 99px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.3s;
+}
+.nav-label { font-size: 0.65rem; font-weight: 700; transition: color 0.3s; }
+
+/* Nav Active State */
+.nav-btn.active .nav-icon-box { background: var(--primary-light); color: var(--primary); }
+.nav-btn.active .nav-label { color: var(--primary); }
+.nav-btn:not(.active) .nav-icon-box { color: #94a3b8; }
+.nav-btn:not(.active) .nav-label { color: #94a3b8; }
+
+/* --- SHORTCUT BUTTONS --- */
+.shortcut-btn {
+    width: 100%;
+    background: var(--white);
+    padding: 1rem;
+    border-radius: var(--radius-lg);
+    border: 1px solid #f1f5f9;
+    box-shadow: var(--shadow-card);
+    display: flex; align-items: center; gap: 1rem;
+    transition: all 0.2s; margin-bottom: 0.75rem;
+}
+.shortcut-btn:active { transform: scale(0.98); }
+.shortcut-icon {
+    height: 40px; width: 40px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+}

@@ -1,0 +1,50 @@
+🛡️ Ringkasan Keamanan Aplikasi Absensi PWA
+Aplikasi ini dibangun dengan pendekatan "Defense in Depth" (Pertahanan Berlapis), mulai dari level Server, Jaringan, hingga Kode Aplikasi. Kami telah menerapkan standar keamanan industri modern untuk melindungi data sensitif karyawan, integritas absensi, dan privasi pengguna.
+
+1. Ringkasan Eksekutif (Untuk Manajemen/Klien)
+"Apakah aplikasi ini aman?" Ya. Aplikasi ini berjalan di atas koneksi terenkripsi (HTTPS) yang sama seperti standar perbankan. Kami telah memproteksi sistem dari serangan umum peretas, memastikan foto dan lokasi absensi tidak bisa dipalsukan, serta menjamin data gaji dan pribadi karyawan tersimpan dengan aman. Sistem juga memiliki mekanisme anti-manipulasi yang memblokir akses jika karyawan mencoba memalsukan lokasi GPS.
+
+2. Detail Teknis (Untuk Tim IT / Auditor)
+Berikut adalah lapisan keamanan yang telah diimplementasikan:
+
+A. Keamanan Infrastruktur & Server (Nginx Hardening)
+Enkripsi Penuh (HTTPS/SSL): Seluruh komunikasi data dienkripsi menggunakan sertifikat SSL (Let's Encrypt). Kami menerapkan HSTS (Strict-Transport-Security) untuk memaksa browser selalu menggunakan koneksi aman.
+
+Anti-Brute Force (Rate Limiting): Server dilengkapi pembatas laju request (Rate Limiting) pada pintu login. IP yang mencoba menebak password berulang kali akan otomatis di-banned sementara oleh Nginx.
+
+Proteksi Folder Upload: Eksekusi script (PHP, Python, Perl, SH) dimatikan total pada folder penyimpanan foto (/uploads/). Ini mencegah serangan Web Shell atau Backdoor jika ada file berbahaya yang lolos terupload.
+
+Security Headers: Server mengirimkan header keamanan lengkap (X-Frame-Options, X-XSS-Protection, CSP) untuk mencegah serangan Clickjacking dan XSS pada browser pengguna.
+
+Penyembunyian Identitas Server: Informasi versi server (Server Tokens) disembunyikan untuk menyulitkan peretas mencari celah spesifik versi.
+
+B. Keamanan Aplikasi & Kode (Backend Python)
+Anti-SQL Injection: Seluruh kueri database menggunakan Parameterized Queries (Binding Parameters). Input pengguna tidak pernah digabungkan langsung ke dalam perintah SQL, sehingga database aman dari manipulasi eksternal.
+
+Validasi File Ketat (Magic Bytes): Sistem tidak hanya mengecek ekstensi file, tetapi membaca Header File (Magic Bytes) menggunakan pustaka python-magic. File .php atau .exe yang diubah namanya menjadi .jpg akan otomatis ditolak server.
+
+Manajemen Sesi Aman (Secure Session):
+
+Cookie diset dengan flag HttpOnly (tidak bisa dicuri via JavaScript).
+
+Flag Secure (hanya dikirim via HTTPS).
+
+Flag SameSite=Lax (mencegah serangan CSRF / Cross-Site Request Forgery).
+
+Role-Based Access Control (RBAC): Validasi hak akses dilakukan di sisi server (Backend) untuk setiap request. Admin tidak bisa mengakses fitur Super Admin, dan Karyawan tidak bisa mengakses panel Admin, meskipun mereka mengetahui URL-nya.
+
+C. Proteksi Data & Privasi
+Enkripsi Password: Password pengguna tidak disimpan dalam bentuk teks asli (Plain Text), melainkan di-hash menggunakan algoritma kuat Bcrypt (via library passlib). Admin pun tidak bisa melihat password pengguna.
+
+Auto-Migration Security: Sistem memiliki fitur cerdas untuk mengamankan password lama secara otomatis saat user login pertama kali.
+
+Penghapusan Aman (Soft Delete): Data karyawan yang dihapus tidak benar-benar hilang dari database (hanya dinonaktifkan), menjaga integritas riwayat absensi untuk keperluan audit di masa depan.
+
+3. Fitur Khusus: Integritas Absensi (Anti-Fraud)
+Aplikasi ini memiliki fitur spesifik untuk mencegah kecurangan absensi:
+
+Server-Side Geofencing: Validasi lokasi tidak hanya dilakukan di HP (Frontend), tapi dihitung ulang di Server menggunakan rumus matematika Haversine Formula.
+
+Cara kerja: Server menghitung jarak antara koordinat GPS yang dikirim karyawan dengan koordinat kantor yang tersimpan di database. Jika jarak > Radius (misal 50 meter), absen ditolak. Ini mencegah manipulasi UI/JavaScript.
+
+Bukti Foto Realtime: Karyawan wajib mengambil foto saat itu juga (via kamera in-app), bukan upload dari galeri, memastikan kehadiran fisik.

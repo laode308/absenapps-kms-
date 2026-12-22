@@ -1,0 +1,29 @@
+# Kredensial & Konfigurasi Server (JANGAN di-push!)
+.env
+.env.*
+!.env.example
+
+# Database SQLite
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Folder backup lokal & file upload pengguna
+backup/
+uploads/
+
+# File lock worker
+*.lock
+
+# Virtual Environment & Cache Python
+venv/
+__pycache__/
+*.py[cod]
+
+# File Backup & Sementara
+*.bak*
+*.tmp
+*.log
+.DS_Store

@@ -1,0 +1,184 @@
+1. Persiapan Sistem (System Dependencies)
+Instal paket-paket wajib yang dibutuhkan oleh Python dan Nginx.
+
+Bash
+
+sudo apt update
+sudo apt install python3-venv python3-pip nginx libmagic1 -y
+(Catatan: libmagic1 wajib ada untuk fitur validasi file yang sudah kita buat sebelumnya).
+
+2. Setup Python Environment (Virtual Environment)
+Jangan gunakan folder venv dari VPS lama karena path-nya pasti berbeda/rusak. Kita buat baru.
+
+Bash
+
+cd /var/www/ABSENAPPS
+
+# 1. Hapus venv lama (jika ikut ter-copy)
+rm -rf venv
+
+# 2. Buat venv baru
+python3 -m venv venv
+
+# 3. Aktifkan
+source venv/bin/activate
+
+# 4. Install Library Python (Dependencies)
+# Pastikan library ini terinstall:
+pip install fastapi uvicorn jinja2 python-multipart requests python-dotenv Pillow holidays pandas openpyxl "passlib[bcrypt]" python-magic filetype
+3. Konfigurasi .env (PENTING)
+Anda wajib membuat atau mengupdate file .env karena SECRET_KEY harus unik dan mode produksi harus aktif.
+
+Bash
+
+nano .env
+Isi dengan:
+
+Code snippet
+
+ENV_MODE=production
+# GANTI string di bawah ini dengan acak dan panjang!
+SECRET_KEY=GENERATE_STRING_BARU_YANG_PANJANG_DAN_ACAK_UNTUK_VPS_BARU_12345
+Simpan: Ctrl+O, Enter, Ctrl+X.
+
+4. Permission & Database
+Pastikan Nginx dan Aplikasi bisa membaca/menulis database SQLite dan folder uploads.
+
+Bash
+
+# 1. Reset Database (OPSIONAL)
+# Jika ingin mulai dari NOL (data karyawan kosong), hapus file db lama:
+rm absen.db
+
+# 2. Set Permission (WAJIB)
+# Ubah kepemilikan folder ke user www-data (user yang menjalankan Nginx/Gunicorn)
+chown -R www-data:www-data /var/www/ABSENAPPS
+chmod -R 755 /var/www/ABSENAPPS
+5. Setup Service Systemd (Agar Auto-Start)
+Buat file service agar aplikasi jalan di background.
+
+Bash
+
+sudo nano /etc/systemd/system/absenapps.service
+Isi file (Perhatikan path /var/www/ABSENAPPS):
+
+Ini, TOML
+
+[Unit]
+Description=Gunicorn instance to serve AbsenApps
+After=network.target
+
+[Service]
+User=www-data
+Group=www-data
+# Pastikan path ini sesuai dengan folder Anda (huruf besar/kecil berpengaruh)
+WorkingDirectory=/var/www/ABSENAPPS
+Environment="PATH=/var/www/ABSENAPPS/venv/bin"
+EnvironmentFile=/var/www/ABSENAPPS/.env
+
+# Perintah menjalankan aplikasi (sudah dengan Proxy Headers)
+ExecStart=/var/www/ABSENAPPS/venv/bin/uvicorn main:app --host 127.0.0.1 --port 8000 --proxy-headers --forwarded-allow-ips '*'
+
+[Install]
+WantedBy=multi-user.target
+Jalankan Service:
+
+Bash
+
+sudo systemctl daemon-reload
+sudo systemctl start absenapps
+sudo systemctl enable absenapps
+6. Setup Nginx (Domain Baru)
+Buat konfigurasi Nginx untuk domain baru Anda (misal: absen.perusahaanbaru.com).
+
+Bash
+
+sudo nano /etc/nginx/sites-available/absen.perusahaanbaru.com
+Isi Config (Versi Hardened): Ganti absen.perusahaanbaru.com dengan domain Anda. Ganti /var/www/ABSENAPPS sesuai lokasi file Anda.
+
+Nginx
+
+# Rate Limiting Zone
+limit_req_zone $binary_remote_addr zone=login_limit_new:10m rate=10r/m;
+
+server {
+    # 1. GANTI INI DENGAN DOMAIN BARU
+    server_name absen.perusahaanbaru.com; 
+
+    # 2. GANTI INI DENGAN PATH BARU
+    root /var/www/ABSENAPPS;
+
+    # --- Security Headers ---
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header X-XSS-Protection "1; mode=block" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "no-referrer-when-downgrade" always;
+    
+    # CSP (Agar Maps & UI Tailwind jalan)
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://maps.google.com https://maps.googleapis.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; frame-src 'self' http://googleusercontent.com https://www.google.com; img-src 'self' data: https://ui-avatars.com;" always;
+
+    # --- Blokir Bot & File Rahasia ---
+    if ($request_method !~ ^(GET|POST|HEAD|OPTIONS|PUT|DELETE)$) {
+        return 444;
+    }
+    location ~ /\.(?!well-known) {
+        deny all;
+    }
+
+    # --- Static Files & Uploads ---
+    location /static/ {
+        alias /var/www/ABSENAPPS/static/;
+        expires 30d;
+    }
+    
+    location /uploads/ {
+        alias /var/www/ABSENAPPS/uploads/;
+        autoindex off;
+        # Blokir eksekusi script
+        location ~ \.(php|pl|py|jsp|asp|sh|cgi)$ { return 403; }
+    }
+
+    # --- Proxy ke Python (FastAPI) ---
+    location /auth/login {
+        limit_req zone=login_limit_new burst=20 nodelay;
+        proxy_pass http://127.0.0.1:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location / {
+        proxy_pass http://127.0.0.1:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    client_max_body_size 10M;
+}
+Aktifkan Site:
+
+Bash
+
+# Hapus config default jika ada
+rm /etc/nginx/sites-enabled/default 
+
+# Link file config baru
+ln -s /etc/nginx/sites-available/absen.perusahaanbaru.com /etc/nginx/sites-enabled/
+
+# Cek & Restart
+nginx -t
+systemctl restart nginx
+7. Pasang SSL (HTTPS)
+Pastikan DNS domain baru (A Record) sudah diarahkan ke IP VPS baru ini. Lalu jalankan Certbot:
+
+Bash
+
+sudo apt install certbot python3-certbot-nginx -y
+sudo certbot --nginx -d absen.perusahaanbaru.com
+
+
+sudo chown -R nama_user_anda:nama_user_anda /path/to/folder
+pip install -r requirements.txt
